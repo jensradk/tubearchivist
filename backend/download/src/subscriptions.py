@@ -44,6 +44,7 @@ class ChannelSubscription:
             task=self.task,
             auto_start=self.config["subscriptions"].get("auto_start", False),
             flat=self.config["subscriptions"].get("extract_flat", False),
+            apply_filters=True,
         )
         added = pending_handler.parse_url_list()
 
@@ -110,6 +111,7 @@ class PlaylistSubscription:
             task=self.task,
             auto_start=self.config["subscriptions"].get("auto_start", False),
             flat=self.config["subscriptions"].get("extract_flat", False),
+            apply_filters=True,
         )
         added = pending_handler.parse_url_list()
 

@@ -5,6 +5,7 @@ Functionality:
 """
 
 import json
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -26,6 +27,31 @@ from download.src.thumbnails import ThumbManager
 from playlist.src.index import YoutubePlaylist
 from video.src.constants import VideoTypeEnum
 from video.src.index import YoutubeVideo
+
+
+def _compile_filter(pattern: str | None) -> re.Pattern | None:
+    """compile optional filter pattern, fail open on error"""
+    if not pattern:
+        return None
+
+    try:
+        return re.compile(pattern, re.IGNORECASE)
+    except re.error as err:
+        print(f"invalid filter regex '{pattern}', skipped: {err}")
+        return None
+
+
+def is_filtered_out(title: str, overwrites: dict) -> bool:
+    """check title against filters, exclude wins over include"""
+    exclude = _compile_filter(overwrites.get("subscriptions_title_exclude"))
+    if exclude and exclude.search(title):
+        return True
+
+    include = _compile_filter(overwrites.get("subscriptions_title_include"))
+    if include and not include.search(title):
+        return True
+
+    return False
 
 
 class PendingIndex:
@@ -113,6 +139,7 @@ class PendingList(PendingIndex):
         auto_start=False,
         flat=False,
         force=False,
+        apply_filters=False,
     ):
         super().__init__()
         self.config = AppConfig().config
@@ -121,9 +148,11 @@ class PendingList(PendingIndex):
         self.auto_start = auto_start
         self.flat = flat
         self.force = force
+        self.apply_filters = apply_filters
         self.to_skip = False
         self.missing_videos: list[dict] = []
         self.added = 0
+        self.filtered = 0
 
     def parse_url_list(self, status="pending") -> int:
         """extract youtube ids from list"""
@@ -387,6 +416,15 @@ class PendingList(PendingIndex):
             self._notify_fail(403, youtube_id)
             return None
 
+        if self.apply_filters:
+            overwrites = (self.channel_overwrites or {}).get(
+                to_add["channel_id"], {}
+            )
+            if is_filtered_out(to_add["title"], overwrites):
+                print(f"{youtube_id}: ignored by title filter")
+                to_add["status"] = "ignore"
+                self.filtered += 1
+
         return to_add
 
     def _extract_thumb(self, video_data) -> str | None:
@@ -468,10 +506,13 @@ class PendingList(PendingIndex):
         self._notify_start(total)
         bulk_list = []
         for video_entry in self.missing_videos:
+            item_status = video_entry.get("status", status)
             video_entry.update(
                 {
-                    "status": status,
-                    "auto_start": self.auto_start,
+                    "status": item_status,
+                    "auto_start": (
+                        self.auto_start and item_status == "pending"
+                    ),
                 }
             )
             video_id = video_entry["youtube_id"]
@@ -554,12 +595,14 @@ class PendingList(PendingIndex):
         if not self.task:
             return
 
-        self.task.send_progress(
-            message_lines=[
-                "Adding new videos to the queue completed.",
-                f"Added {total} videos.",
-            ]
-        )
+        message_lines = [
+            "Adding new videos to the queue completed.",
+            f"Added {total} videos.",
+        ]
+        if self.filtered:
+            message_lines.append(f"{self.filtered} ignored by title filter.")
+
+        self.task.send_progress(message_lines=message_lines)
 
     def _notify_fail(self, status_code, failed_video_ids=None):
         """failed to add"""

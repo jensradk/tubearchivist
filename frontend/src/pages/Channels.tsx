@@ -26,6 +26,8 @@ type ChannelOverwritesType = {
   subscriptions_channel_size: number | null;
   subscriptions_live_channel_size: number | null;
   subscriptions_shorts_channel_size: number | null;
+  subscriptions_title_include: string | null;
+  subscriptions_title_exclude: string | null;
 };
 
 export type ChannelType = {

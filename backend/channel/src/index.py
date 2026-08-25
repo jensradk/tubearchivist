@@ -278,6 +278,8 @@ class YoutubeChannel(YouTubeItem):
             "subscriptions_channel_size",
             "subscriptions_live_channel_size",
             "subscriptions_shorts_channel_size",
+            "subscriptions_title_include",
+            "subscriptions_title_exclude",
         ]
 
         to_write = self.json_data.get("channel_overwrites", {})

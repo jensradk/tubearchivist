@@ -72,6 +72,12 @@
                         },
                         "subscriptions_shorts_channel_size": {
                             "type": "long"
+                        },
+                        "subscriptions_title_include": {
+                            "type": "text"
+                        },
+                        "subscriptions_title_exclude": {
+                            "type": "text"
                         }
                     }
                 },
@@ -187,6 +193,12 @@
                                 },
                                 "subscriptions_shorts_channel_size": {
                                     "type": "long"
+                                },
+                                "subscriptions_title_include": {
+                                    "type": "text"
+                                },
+                                "subscriptions_title_exclude": {
+                                    "type": "text"
                                 }
                             }
                         },

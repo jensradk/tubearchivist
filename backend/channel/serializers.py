@@ -2,9 +2,22 @@
 
 # pylint: disable=abstract-method
 
+import re
+
 from common.serializers import PaginationSerializer, ValidateUnknownFieldsMixin
 from rest_framework import serializers
 from video.src.constants import VideoTypeEnum
+
+
+def validate_regex(value: str) -> str:
+    """validate value compiles as regex"""
+    try:
+        re.compile(value)
+    except re.error as err:
+        message = f"invalid regex pattern: {err}"
+        raise serializers.ValidationError(message) from err
+
+    return value
 
 
 class ChannelOverwriteSerializer(
@@ -26,6 +39,12 @@ class ChannelOverwriteSerializer(
     )
     subscriptions_shorts_channel_size = serializers.IntegerField(
         required=False, allow_null=True
+    )
+    subscriptions_title_include = serializers.CharField(
+        required=False, allow_null=True, validators=[validate_regex]
+    )
+    subscriptions_title_exclude = serializers.CharField(
+        required=False, allow_null=True, validators=[validate_regex]
     )
 
 

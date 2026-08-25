@@ -53,6 +53,8 @@ const ChannelAbout = () => {
   const [pageSizeVideo, setPageSizeVideo] = useState<number | null>(null);
   const [pageSizeShorts, setPageSizeShorts] = useState<number | null>(null);
   const [pageSizeStreams, setPageSizeStreams] = useState<number | null>(null);
+  const [titleFilterInclude, setTitleFilterInclude] = useState<string | null>(null);
+  const [titleFilterExclude, setTitleFilterExclude] = useState<string | null>(null);
 
   const { data: channelResponseData } = channelResponse ?? {};
 
@@ -79,6 +81,12 @@ const ChannelAbout = () => {
         );
         setPageSizeStreams(
           channelResponseData?.channel_overwrites?.subscriptions_live_channel_size ?? null,
+        );
+        setTitleFilterInclude(
+          channelResponseData?.channel_overwrites?.subscriptions_title_include ?? null,
+        );
+        setTitleFilterExclude(
+          channelResponseData?.channel_overwrites?.subscriptions_title_exclude ?? null,
         );
 
         setRefresh(false);
@@ -270,6 +278,12 @@ const ChannelAbout = () => {
                     <li>
                       Once you click on <i>Configure</i>, this will activate sponsorblock settings.
                     </li>
+                    <li>
+                      Title filters apply when rescanning subscriptions only: new videos not
+                      matching the download regex, or matching the ignore regex, are added as
+                      ignored instead of downloaded. Case-insensitive, not retroactive — find them
+                      under the channel's Ignored tab.
+                    </li>
                   </ul>
                 </div>
               )}
@@ -332,6 +346,32 @@ const ChannelAbout = () => {
                     <button onClick={() => handleToggleSponsorBlock(true)}>Configure</button>
                   )}
                 </div>
+              </div>
+              <div className="settings-box-wrapper">
+                <div>
+                  <p>Only download titles matching regex</p>
+                </div>
+                <InputConfig
+                  type="text"
+                  name="subscriptions_title_include"
+                  value={titleFilterInclude}
+                  setValue={setTitleFilterInclude}
+                  oldValue={channel.channel_overwrites?.subscriptions_title_include ?? null}
+                  updateCallback={handleUpdateConfig}
+                />
+              </div>
+              <div className="settings-box-wrapper">
+                <div>
+                  <p>Ignore titles matching regex</p>
+                </div>
+                <InputConfig
+                  type="text"
+                  name="subscriptions_title_exclude"
+                  value={titleFilterExclude}
+                  setValue={setTitleFilterExclude}
+                  oldValue={channel.channel_overwrites?.subscriptions_title_exclude ?? null}
+                  updateCallback={handleUpdateConfig}
+                />
               </div>
             </div>
             <div className="info-box-item">
