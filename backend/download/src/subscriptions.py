@@ -4,6 +4,8 @@ Functionality:
 - handle playlist subscriptions
 """
 
+from time import sleep
+
 from appsettings.src.config import AppConfig
 from channel.src.index import YoutubeChannel
 from channel.src.remote_query import VideoQueryBuilder
@@ -121,6 +123,10 @@ class PlaylistSubscription:
 class SubscriptionScanner:
     """add missing videos to queue"""
 
+    # pause after a failed channel scan (e.g. bot detection)
+    BACKOFF_SECONDS = 300
+    BACKOFF_STEP = 5
+
     def __init__(self, task=False):
         self.task = task
         self.missing_videos = False
@@ -132,11 +138,36 @@ class SubscriptionScanner:
             self.task.send_progress(["Rescanning channels and playlists."])
 
         added = 0
-        added += ChannelSubscription(task=self.task).find_missing()
+        channel_error = None
+        try:
+            added += ChannelSubscription(task=self.task).find_missing()
+        except ConnectionError as err:
+            # don't let a channel scan abort skip the playlist scan
+            print(f"[subscriptions] channel scan failed: {err}")
+            channel_error = err
+            self._backoff()
+
         if self.task and not self.task.is_stopped():
             added += PlaylistSubscription(task=self.task).find_missing()
 
+        if channel_error:
+            # still fail the task, so the abort stays visible
+            raise channel_error
+
         return added
+
+    def _backoff(self):
+        """wait before hitting YouTube again, return early if stopped"""
+        print(f"[subscriptions] wait {self.BACKOFF_SECONDS}s before playlists")
+        if self.task:
+            self.task.send_progress(
+                ["Channel scan failed, waiting before playlist scan."]
+            )
+
+        for _ in range(0, self.BACKOFF_SECONDS, self.BACKOFF_STEP):
+            if self.task and self.task.is_stopped():
+                return
+            sleep(self.BACKOFF_STEP)
 
 
 class SubscriptionHandler:
