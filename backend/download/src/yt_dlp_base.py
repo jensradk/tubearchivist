@@ -7,7 +7,7 @@ functionality:
 from datetime import datetime
 from http import cookiejar
 from io import StringIO
-from os import path
+from os import environ, path
 
 import yt_dlp
 from appsettings.src.config import AppConfig
@@ -47,6 +47,10 @@ class YtWrap:
         """build yt-dlp obs"""
         self.obs = self.OBS_BASE.copy()
         deep_merge(self.obs, self.obs_request)
+        if proxy := environ.get("TA_YTDLP_PROXY"):
+            # route youtube traffic only, e.g. through a vpn container
+            self.obs["proxy"] = proxy
+
         if self.config:
             self._add_cookie()
             self._add_potoken_url()
