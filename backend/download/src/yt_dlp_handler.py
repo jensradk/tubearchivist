@@ -90,7 +90,7 @@ class VideoDownloader(DownloaderBase):
             downloaded += 1
 
         # post processing
-        DownloadPostProcess(self.task).run()
+        DownloadPostProcess(self.task).run(downloaded=downloaded)
 
         return downloaded, failed
 
@@ -270,11 +270,17 @@ class VideoDownloader(DownloaderBase):
 class DownloadPostProcess(DownloaderBase):
     """handle task to run after download queue finishes"""
 
-    def run(self):
+    def run(self, downloaded: int | None = None):
         """run all functions"""
         self.auto_delete_all()
         self.auto_delete_overwrites()
-        self.refresh_playlist()
+        if downloaded == 0:
+            # nothing new to match: skip refreshing every subscribed
+            # playlist, each followed by rand_sleep, subscription
+            # rescans already refresh them.
+            print("[download] no new videos, skip playlist refresh")
+        else:
+            self.refresh_playlist()
         self.match_videos()
         self.get_comments()
         self.embed_metadata()
