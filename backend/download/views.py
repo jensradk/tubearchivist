@@ -43,14 +43,16 @@ class DownloadApiListView(ApiBaseView):
     def get(self, request):
         """get download queue list"""
         query_filter = request.GET.get("filter", False)
-        self.data.update(
-            {
-                "sort": [
-                    {"auto_start": {"order": "desc"}},
-                    {"timestamp": {"order": "asc"}},
-                ],
-            }
-        )
+        if query_filter == "ignore":
+            # ignored list: most recently ignored first
+            sort = [{"timestamp": {"order": "desc"}}]
+        else:
+            sort = [
+                {"auto_start": {"order": "desc"}},
+                {"timestamp": {"order": "asc"}},
+            ]
+
+        self.data.update({"sort": sort})
 
         serializer = DownloadListQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)

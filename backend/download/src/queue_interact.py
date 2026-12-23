@@ -1,5 +1,7 @@
 """interact with queue items"""
 
+from datetime import datetime
+
 from common.src.es_connect import ElasticWrap
 
 
@@ -61,6 +63,12 @@ class PendingInteract:
             """
         elif new_status == "clear_error":
             source = "ctx._source.message = null"
+        elif new_status == "ignore":
+            now = int(datetime.now().timestamp())
+            source = f"""
+            ctx._source.status = 'ignore';
+            ctx._source.timestamp = {now};
+            """
         else:
             source = f"ctx._source.status = '{new_status}'"
 
@@ -80,6 +88,14 @@ class PendingInteract:
                     "status": "pending",
                     "auto_start": True,
                     "message": None,
+                }
+            }
+        elif self.status == "ignore":
+            # stamp ignore time, ignored list sorts by it
+            data = {
+                "doc": {
+                    "status": "ignore",
+                    "timestamp": int(datetime.now().timestamp()),
                 }
             }
         else:
