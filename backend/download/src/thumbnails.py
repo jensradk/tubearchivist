@@ -420,7 +420,12 @@ class ThumbValidator:
         video_folders = os.listdir(video_dir)
         for video_folder in video_folders:
             folder_path = os.path.join(video_dir, video_folder)
-            thumbs_is = {i.split(".")[0] for i in os.listdir(folder_path)}
+            # only TA's own .jpg thumbs, ignore e.g. Windows Thumbs.db
+            thumbs_is = {
+                i.split(".")[0]
+                for i in os.listdir(folder_path)
+                if i.endswith(".jpg")
+            }
             thumbs_should = self._get_vid_thumbs_should(video_folder)
             to_delete = thumbs_is - thumbs_should
             for thumb in to_delete:
@@ -476,7 +481,9 @@ class ThumbValidator:
         """clean up unneeded playlist thumbs"""
         playlist_dir = os.path.join(EnvironmentSettings.CACHE_DIR, "playlists")
         playlist_art = os.listdir(playlist_dir)
-        thumbs_is = {i.split(".")[0] for i in playlist_art}
+        thumbs_is = {
+            i.split(".")[0] for i in playlist_art if i.endswith(".jpg")
+        }
         to_delete = is_missing(list(thumbs_is), "ta_playlist", "playlist_id")
         for playlist_id in to_delete:
             delete_path = os.path.join(playlist_dir, f"{playlist_id}.jpg")
